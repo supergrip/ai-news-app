@@ -34,3 +34,10 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## 로그인 (Clerk)
+
+1. [Clerk 대시보드](https://dashboard.clerk.com)에서 애플리케이션을 만들고 키를 `.env.local`의 `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`에 넣는다. `NEXT_PUBLIC_CLERK_SIGN_IN_URL=/sign-in`도 함께 둔다.
+2. 1인용 앱이므로 Clerk 대시보드 → **Configure → Restrictions**에서 Sign-up을 비활성화하거나, Allowlist에 본인 이메일만 추가한다.
+
+로그인하지 않은 상태로 접속하면 `/sign-in`으로 이동하고 로그인 모달이 바로 열린다. 로그인하면 원래 가려던 페이지로 돌아간다.
