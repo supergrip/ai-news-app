@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel>
+    <title>AI News &amp; Artificial Intelligence | TechCrunch</title>
+    <link>https://techcrunch.com/category/artificial-intelligence/</link>
+    <description>TechCrunch AI</description>
+    <item>
+      <title>OpenAI launches a new model</title>
+      <link>https://techcrunch.com/2026/12/11/openai-launches-a-new-model/</link>
+      <dc:creator><![CDATA[Jane Doe]]></dc:creator>
+      <pubDate>Fri, 11 Dec 2026 15:30:00 +0000</pubDate>
+      <guid isPermaLink="false">https://techcrunch.com/?p=1</guid>
+      <description><![CDATA[<p>OpenAI&#8217;s latest model is <strong>faster</strong> &amp; cheaper.</p>]]></description>
+      <content:encoded><![CDATA[<p>OpenAI&#8217;s latest model is <strong>faster</strong> &amp; cheaper.</p><p>The full article body goes here.</p>]]></content:encoded>
+    </item>
+    <item>
+      <title>Startup raises funding without a date</title>
+      <link>https://techcrunch.com/2026/12/11/startup-raises/</link>
+      <description><![CDATA[<p>A startup raised money.</p>]]></description>
+    </item>
+    <item>
+      <title>Item without a link</title>
+      <pubDate>Fri, 11 Dec 2026 10:00:00 +0000</pubDate>
+      <description>No link here.</description>
+    </item>
+  </channel>
+</rss>

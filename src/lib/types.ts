@@ -5,6 +5,8 @@ export interface FeedItem {
   source: FeedSource;
   title: string;
   content: string;
+  /** RSS의 짧은 요약(평문). Claude 요약 전까지 summaryKo 임시값으로 쓴다. */
+  summary: string;
   publishedAt: Date;
 }
 

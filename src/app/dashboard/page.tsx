@@ -1,6 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import { count, desc, eq } from "drizzle-orm";
 import { CategoryFilter } from "@/components/CategoryFilter";
+import { FetchNewsButton } from "@/components/FetchNewsButton";
 import { NewsCard } from "@/components/NewsCard";
 import { db } from "@/lib/db";
 import { articles, categories } from "@/lib/db/schema";
@@ -11,7 +12,10 @@ export default function DashboardPage({ searchParams }: PageProps<"/dashboard">)
   return (
     <div className="flex-1 bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
       <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6">
-        <h1 className="text-xl font-semibold tracking-tight">AI 뉴스</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-xl font-semibold tracking-tight">AI 뉴스</h1>
+          <FetchNewsButton />
+        </div>
         {/* DB와 searchParams는 요청마다 읽으므로 Suspense 안에 둔다(cacheComponents). */}
         <Suspense fallback={<DashboardSkeleton />}>
           <Dashboard searchParams={searchParams} />

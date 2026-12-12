@@ -1,0 +1,39 @@
+import { and, eq, inArray, isNull, lt } from "drizzle-orm";
+import { db } from "./db";
+import { articles, categories } from "./db/schema";
+import type { NewsRepo } from "./news-service";
+
+// news-service.ts가 db를 import하지 않도록 Drizzle 구현은 여기 둔다(테스트는 가짜 repo를 주입).
+export const newsRepo: NewsRepo = {
+  async deleteExpired(before) {
+    const rows = await db
+      .delete(articles)
+      .where(and(lt(articles.publishedAt, before), isNull(articles.notionPageId)))
+      .returning({ id: articles.id });
+    return rows.length;
+  },
+
+  async existingUrls(urls) {
+    const rows = await db.select({ url: articles.url }).from(articles).where(inArray(articles.url, urls));
+    return new Set(rows.map((r) => r.url));
+  },
+
+  async defaultCategoryId() {
+    const [row] = await db
+      .select({ id: categories.id })
+      .from(categories)
+      .where(eq(categories.isDefault, true))
+      .limit(1);
+    if (!row) throw new Error("기본 카테고리가 없습니다. npm run db:seed를 실행하세요.");
+    return row.id;
+  },
+
+  async insertArticles(rows) {
+    const inserted = await db
+      .insert(articles)
+      .values(rows)
+      .onConflictDoNothing({ target: articles.url })
+      .returning({ id: articles.id });
+    return inserted.length;
+  },
+};

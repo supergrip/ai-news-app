@@ -1,6 +1,6 @@
 import type { FeedSource } from "@/lib/types";
 
-const SOURCE_LABELS: Record<FeedSource, string> = {
+export const SOURCE_LABELS: Record<FeedSource, string> = {
   techcrunch: "TechCrunch",
   theverge: "The Verge",
 };
