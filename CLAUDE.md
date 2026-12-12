@@ -11,6 +11,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 기준 문서(우선순위 순):
 - `docs/superpowers/plans/2026-12-10-ai-news-collector.md` — 정확한 인터페이스·파일 구조·"Global Constraints"가 담긴 9단계 구현 계획. Task 순서대로 따른다.
 - `PRD.md` — 요구사항, 한국어 UI 문구·오류 메시지, 인수 조건.
+- `ui.md` — UI 가이드. Tailwind 디자인 토큰(zinc 중립색·다크 모드), 칩·버튼·카드 클래스 조합, 메인 대시보드(카테고리 바 끝의 '카테고리 추가' 칩 포함)·`/categories` 레이아웃, 접근성 체크리스트. 화면을 만들거나 고칠 때 따른다. 문구는 PRD가 우선.
 - `docs/superpowers/specs/2026-12-10-ai-news-collector-design.md` — 설계 배경. 이 문서의 `CLAUDE_MODEL` 기본값은 낡았으며 계획 문서의 `claude-opus-5-5`가 우선.
 
 ## 명령어
@@ -37,3 +38,5 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `drizzle.config.ts`와 스크립트는 `.env.local`을 자동으로 읽지 않으므로 `@next/env`의 `loadEnvConfig(process.cwd())`로 로드한다.
 - `@types/node`는 `^24`(vitest 5 peer 요구사항). 설치 시 `eslint-config-next`의 ESLint 10 peer 경고는 예상된 것이다.
 - 환경변수는 `.env.local`에만 둔다: `DATABASE_URL`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `ANTHROPIC_API_KEY`, `CLAUDE_MODEL`, `NOTION_TOKEN`, `NOTION_DATABASE_ID`.
+- 메인 화면의 인라인 '카테고리 추가' 칩은 `ui.md`에만 있고 PRD·계획에는 없다(계획은 `/categories`에서만 추가). 구현 시 `createCategoryAction`을 재사용한다.
+- Geist는 한글을 담지 않으므로 `globals.css`의 `--font-sans`에 한글 시스템 글꼴을 잇고 `body`의 Arial 선언을 지운다(`ui.md` 2.2).
