@@ -9,7 +9,7 @@
 
 **Architecture:** Next.js App Router + Server Actions. 핵심 로직은 `src/lib/`의 순수 함수/서비스로 두고 외부 의존(DB, Claude, RSS, MCP)은 인자로 주입해 Vitest로 단위 테스트한다. 노션 저장은 앱 서버가 MCP 클라이언트로 로컬 `@notionhq/notion-mcp-server`(stdio)를 띄워 페이지 생성 도구를 직접 호출한다.
 
-**Tech Stack:** Next.js(최신, TypeScript, Tailwind, `src/` 디렉터리), Clerk(`@clerk/nextjs`), PostgreSQL 16(Docker) + Prisma, `@anthropic-ai/sdk` + `zod`, `rss-parser`, `p-limit`, `@modelcontextprotocol/sdk`, `@notionhq/notion-mcp-server`, Vitest.
+**Tech Stack:** Next.js(최신, TypeScript, Tailwind, `src/` 디렉터리), Clerk(`@clerk/nextjs`), Neon(서버리스 Postgres) + Drizzle ORM(`drizzle-orm/neon-http`), `@anthropic-ai/sdk` + `zod`, `rss-parser`, `p-limit`, `@modelcontextprotocol/sdk`, `@notionhq/notion-mcp-server`, Vitest.
 
 **Spec:** `docs/superpowers/specs/2026-12-10-ai-news-collector-design.md`
 
@@ -39,13 +39,14 @@
 ## File Structure
 
 ```
-docker-compose.yml               Postgres 16
 .env.example
-prisma/schema.prisma             Category, Article
-prisma/seed.ts                   기본 카테고리
+drizzle.config.ts                drizzle-kit 설정 (.env.local 로드)
+drizzle/                         drizzle-kit 마이그레이션 출력
+scripts/seed.ts                  기본 카테고리
 vitest.config.ts
 src/proxy.ts                     Clerk 보호 (Next 15 이하면 src/middleware.ts)
-src/lib/db.ts                    Prisma 싱글턴
+src/lib/db/index.ts              Drizzle 클라이언트 (`db`)
+src/lib/db/schema.ts             Category, Article 테이블
 src/lib/types.ts                 공유 타입
 src/lib/text.ts                  stripHtml
 src/lib/feeds.ts                 FEEDS, parseFeed, fetchAllFeeds
@@ -61,7 +62,7 @@ src/app/layout.tsx, page.tsx, categories/page.tsx, sign-in/[[...sign-in]]/page.t
 src/components/NewsCard.tsx, FetchNewsButton.tsx, CategoryFilter.tsx, CategoryManager.tsx
 scripts/list-notion-tools.ts     MCP 도구 이름/스키마 확인용
 tests/*.test.ts                  Vitest
-README.md                        설정 절차(Clerk, Notion 통합/DB, Docker)
+README.md                        설정 절차(Clerk, Notion 통합/DB, Neon)
 ```
 
 ---
@@ -69,28 +70,29 @@ README.md                        설정 절차(Clerk, Notion 통합/DB, Docker)
 ### Task 1: 프로젝트 스캐폴딩 + DB
 
 **Files:**
-- Create: Next.js 기본 파일 일체, `docker-compose.yml`, `.env.example`, `prisma/schema.prisma`, `prisma/seed.ts`, `src/lib/db.ts`, `src/lib/types.ts`, `vitest.config.ts`
+- Create: Next.js 기본 파일 일체, `.env.example`, `drizzle.config.ts`, `src/lib/db/schema.ts`, `src/lib/db/index.ts`, `scripts/seed.ts`, `src/lib/types.ts`, `vitest.config.ts`
 - Test: `tests/smoke.test.ts`
 
 **Interfaces:**
 - Produces:
-  - `prisma` (default export 아님, `export const prisma`) from `src/lib/db.ts` — dev HMR용 `globalThis` 캐시.
+  - `db` (default export 아님, `export const db`) from `src/lib/db/index.ts`(`@/lib/db`) — neon-http 드라이버라 `globalThis` 캐시 불필요. (연결 설정은 완료됨)
   - `src/lib/types.ts`:
     ```ts
     export type FeedSource = "techcrunch" | "theverge";
     export interface FeedItem { url: string; source: FeedSource; title: string; content: string; publishedAt: Date }
     export interface CategoryRef { id: string; name: string; description: string | null; isDefault: boolean }
     ```
-  - Prisma 모델:
+  - Drizzle 테이블(`pgTable`, 아래는 필드 명세. `cuid()` 대신 `text` PK + `$defaultFn(() => crypto.randomUUID())`, `String[]`는 `text().array()`):
     - `Category { id String @id @default(cuid()); name String @unique; description String?; isDefault Boolean @default(false); createdAt DateTime @default(now()); articles Article[] }`
     - `Article { id String @id @default(cuid()); url String @unique; source String; originalTitle String; originalContent String; publishedAt DateTime; titleKo String; summaryKo String[]; categoryId String; category Category @relation(...); notionPageId String?; notionSavedAt DateTime?; createdAt DateTime @default(now()) }` + `@@index([publishedAt])`
+  - (구현 완료) 테이블 `categories`·`articles`, 컬럼은 snake_case. `articles.category_id`는 `onDelete: "restrict"`라 카테고리 삭제 전 기사를 `기타`로 옮겨야 함(`db.batch`). `is_default` 부분 유니크 인덱스로 기본 카테고리는 하나만. 시드 `npm run db:seed`는 `onConflictDoNothing`으로 재실행 안전. 마이그레이션 `drizzle/0000_*.sql`.
 
 - [ ] **Step 1:** 폴더가 비어 있지 않으므로(`docs/` 존재) 임시 폴더에 `npx create-next-app@latest`(TypeScript, ESLint, Tailwind, App Router, `src/`, import alias `@/*`)를 만든 뒤 내용을 프로젝트 루트로 옮김. `git init`.
-- [ ] **Step 2:** 의존성 설치: `@clerk/nextjs @anthropic-ai/sdk zod rss-parser p-limit @modelcontextprotocol/sdk @prisma/client` / dev: `prisma vitest tsx`. 설치된 Prisma 메이저 버전이 7 이상이면 공식 문서대로 `prisma.config.ts`와 `@prisma/adapter-pg`를 사용.
-- [ ] **Step 3:** `docker-compose.yml`(postgres:16, 포트 5432, 볼륨), `.env.example`(Global Constraints의 키 목록), 스키마, 시드(Global Constraints 순서, upsert로 재실행 안전) 작성. `package.json`에 `"test": "vitest run"`, prisma seed 설정.
+- [ ] **Step 2:** 의존성 설치: `@clerk/nextjs @anthropic-ai/sdk zod rss-parser p-limit @modelcontextprotocol/sdk drizzle-orm @neondatabase/serverless` / dev: `drizzle-kit vitest tsx`. (Drizzle·Neon 설치와 연결 설정은 완료됨)
+- [ ] **Step 3:** `.env.example`(Global Constraints의 키 목록), 스키마, 시드(Global Constraints 순서, upsert로 재실행 안전) 작성. `package.json`에 `"test": "vitest run"`, `"db:seed": "tsx scripts/seed.ts"` 추가.
 - [ ] **Step 4:** `tests/smoke.test.ts` — `expect(1 + 1).toBe(2)` 수준으로 Vitest 동작 확인.
-- [ ] **Step 5:** 검증: `docker compose up -d` → `npx prisma migrate dev --name init` → `npx prisma db seed` → `npx prisma studio`(또는 psql)에서 카테고리 6개 확인 → `npm test` PASS → `npm run dev`로 기본 페이지 뜸.
-- [ ] **Step 6:** spec 6.6의 `CLAUDE_MODEL` 기본값을 `claude-opus-5-5`로 수정(Global Constraints와 일치), 이 계획 문서를 `docs/superpowers/plans/`에 저장. 커밋 (spec·plan 문서 포함): `git add -A && git commit -m "chore: scaffold Next.js app with Prisma and Postgres"`
+- [ ] **Step 5:** 검증: `npm run db:generate` → `npm run db:migrate` → `npm run db:seed` → `npm run db:studio`(또는 Neon 콘솔)에서 카테고리 6개 확인 → `npm test` PASS → `npm run dev`로 기본 페이지 뜸.
+- [ ] **Step 6:** spec 6.6의 `CLAUDE_MODEL` 기본값을 `claude-opus-5-5`로 수정(Global Constraints와 일치), 이 계획 문서를 `docs/superpowers/plans/`에 저장. 커밋 (spec·plan 문서 포함): `git add -A && git commit -m "chore: scaffold Next.js app with Drizzle and Neon"`
 
 ### Task 2: Clerk 로그인 보호
 
@@ -163,11 +165,11 @@ README.md                        설정 절차(Clerk, Notion 통합/DB, Docker)
 - Test: `tests/news-service.test.ts`
 
 **Interfaces:**
-- Consumes: `fetchAllFeeds`, `analyzeArticle`, `resolveCategoryId`, `prisma`
+- Consumes: `fetchAllFeeds`, `analyzeArticle`, `resolveCategoryId`, `db`
 - Produces:
   - `interface NewsDeps { fetchFeeds: typeof fetchAllFeeds; analyze: typeof analyzeArticle; repo: { deleteExpired(before: Date): Promise<number>; existingUrls(urls: string[]): Promise<Set<string>>; listCategories(): Promise<CategoryRef[]>; insertArticle(data: NewArticle): Promise<void> } }`
   - `type FetchNewsResult = { added: number; failed: number; failedSources: FeedSource[]; deleted: number }`
-  - `fetchNews(deps?: Partial<NewsDeps>, now?: Date): Promise<FetchNewsResult>` — 기본값은 실제 Prisma repo.
+  - `fetchNews(deps?: Partial<NewsDeps>, now?: Date): Promise<FetchNewsResult>` — 기본값은 실제 Drizzle(`db`) repo.
   - `export const RETENTION_DAYS = 90`
 
 - [ ] **Step 1: 실패하는 테스트 작성** (in-memory fake repo)
@@ -185,7 +187,7 @@ README.md                        설정 절차(Clerk, Notion 통합/DB, Docker)
 - Modify: `src/app/page.tsx`, `src/app/layout.tsx`(상단 내비: 뉴스 / 카테고리 관리)
 
 **Interfaces:**
-- Consumes: `fetchNews`, `prisma`
+- Consumes: `fetchNews`, `db`
 - Produces:
   - `fetchNewsAction(): Promise<FetchNewsResult>` (`"use server"`, `auth.protect()`, 끝에 `revalidatePath("/")`)
   - `NewsCard` props: `{ article: { id; titleKo; summaryKo: string[]; url; source; publishedAt: Date; notionPageId: string | null; category: { name } } }` — Task 8에서 저장 버튼을 붙임.
@@ -250,6 +252,6 @@ README.md                        설정 절차(Clerk, Notion 통합/DB, Docker)
 **Files:**
 - Create/Modify: `README.md`
 
-- [ ] **Step 1:** README: 필요 계정·키 발급(Clerk, Anthropic, Notion 내부 통합), 노션 DB 속성 표(이름·타입 정확히), DB를 통합에 공유하는 법, `NOTION_DATABASE_ID` 찾는 법, 실행 순서(`docker compose up -d` → `npx prisma migrate dev` → `npx prisma db seed` → `npm run dev`).
+- [ ] **Step 1:** README: 필요 계정·키 발급(Clerk, Anthropic, Notion 내부 통합), 노션 DB 속성 표(이름·타입 정확히), DB를 통합에 공유하는 법, `NOTION_DATABASE_ID` 찾는 법, 실행 순서(Neon 프로젝트 생성·`DATABASE_URL` 설정 → `npm run db:migrate` → `npm run db:seed` → `npm run dev`).
 - [ ] **Step 2:** 전체 검증: `npm test` 전부 PASS, `npm run build` 성공, `npm run lint` 오류 없음, spec 8절 체크리스트를 브라우저에서 수행.
 - [ ] **Step 3:** 커밋 `docs: setup guide`

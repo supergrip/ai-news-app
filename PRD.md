@@ -150,7 +150,7 @@
 |---|---|
 | 프레임워크 | Next.js (App Router, TypeScript, Tailwind, Server Actions) |
 | 로그인 | Clerk (`@clerk/nextjs`) |
-| DB | PostgreSQL 16 (Docker) + Prisma |
+| DB | Neon (서버리스 PostgreSQL) + Drizzle ORM |
 | 번역·요약·분류 | Claude API (`@anthropic-ai/sdk`). 기본 모델 `claude-opus-5-5`(`CLAUDE_MODEL` 환경변수로 변경 가능), effort `low`, 구조화 출력, 거절 시 서버 측 자동 대체(`fallbacks: "default"`) |
 | RSS | `rss-parser` |
 | 노션 저장 | 노션 MCP 서버(`@notionhq/notion-mcp-server`) + `@modelcontextprotocol/sdk` 클라이언트 |
@@ -192,7 +192,7 @@
 
 ## 12. 마일스톤 (구현 계획 9단계)
 
-1. 프로젝트 스캐폴딩과 DB(Docker, Prisma, 시드)
+1. 프로젝트 스캐폴딩과 DB(Neon, Drizzle, 시드)
 2. Clerk 로그인 보호
 3. RSS 수집·정규화
 4. Claude 번역·요약·분류

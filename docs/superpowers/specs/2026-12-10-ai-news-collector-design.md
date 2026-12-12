@@ -29,7 +29,7 @@
 
 ## 3. 제약
 
-- 스택: Next.js(App Router), Clerk, PostgreSQL, Claude API, 노션 MCP 서버
+- 스택: Next.js(App Router), Clerk, PostgreSQL(Neon), Drizzle ORM, Claude API, 노션 MCP 서버
 - 로컬 실행 전제: 노션 MCP 서버(`@notionhq/notion-mcp-server`, stdio)를 앱 서버 프로세스가 자식 프로세스로 띄워 연결
 - RSS 내용만으로 요약 (TechCrunch는 발췌문이 짧아 요약이 얇을 수 있음 — 수용)
 
@@ -73,7 +73,7 @@
 └──────────────────────────────────────┘
 ```
 
-### 6.2 데이터 (PostgreSQL, Prisma)
+### 6.2 데이터 (PostgreSQL/Neon, Drizzle)
 - **Category**: id, name(고유), description(분류 힌트, 선택), isDefault(‘기타’ 표시용), createdAt
 - **Article**: id, url(**고유** — 중복 방지 키), source(`techcrunch`|`theverge`), originalTitle, originalContent(RSS 본문/발췌, 재분류용), publishedAt, titleKo, summaryKo(3줄, 배열 또는 개행 텍스트), categoryId(FK, nullable 아님 — '기타' 폴백), notionPageId(nullable), notionSavedAt(nullable), createdAt
 - 초기 시드 카테고리: LLM·모델, 비즈니스·투자, 정책·규제, 연구, 제품·서비스, **기타(삭제 불가)**
@@ -113,7 +113,7 @@ Clerk 대시보드에서 회원가입 비활성화(또는 허용 목록에 본�
 - 노션 DB는 사용자가 미리 만들고 통합에 공유 — README에 설정 절차 기록
 
 ## 8. 검증
-- `docker compose up -d`로 Postgres 실행 → `prisma migrate dev` → `npm run dev`
+- Neon `DATABASE_URL`을 `.env.local`에 설정 → `npm run db:migrate` → `npm run db:seed` → `npm run dev`
 - 로그인 안 한 상태로 `/` 접근 시 `/sign-in`으로 이동
 - '뉴스 가져오기' → 카드 생성, 한국어 제목·3줄 요약·카테고리 확인 → 다시 누르면 "새 기사 0건"
 - 카테고리 필터 칩 동작
