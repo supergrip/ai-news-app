@@ -1,9 +1,5 @@
-import type { FeedSource } from "@/lib/types";
-
-export const SOURCE_LABELS: Record<FeedSource, string> = {
-  techcrunch: "TechCrunch",
-  theverge: "The Verge",
-};
+import { NotionSaveButton } from "@/components/NotionSaveButton";
+import { SOURCE_LABELS, type FeedSource } from "@/lib/types";
 
 // 서버 시간대와 상관없이 한국 날짜로 MM/DD를 만든다.
 const dateParts = new Intl.DateTimeFormat("en-US", {
@@ -62,12 +58,7 @@ export function NewsCard({ article }: NewsCardProps) {
         >
           원문 보기 ↗
         </a>
-        {/* 'Notion 저장' 버튼은 노션 저장 기능(계획 Task 8)에서 붙인다. */}
-        {article.notionPageId && (
-          <span className="text-sm font-medium text-emerald-700 dark:text-emerald-400">
-            저장됨 ✓
-          </span>
-        )}
+        <NotionSaveButton articleId={article.id} saved={article.notionPageId !== null} />
       </footer>
     </article>
   );

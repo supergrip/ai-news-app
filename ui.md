@@ -172,7 +172,7 @@ focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zin
 │ • 핵심 요약 2                         │  ← 3줄 요약
 │ • 핵심 요약 3                         │
 │ ──────────────────────────────────── │
-│ 원문 보기 ↗              [Notion 저장] │  ← 바닥: 링크 / 저장 버튼
+│ 원문 보기 ↗                [뉴스 저장] │  ← 바닥: 링크 / 저장 버튼
 └──────────────────────────────────────┘
 ```
 
@@ -204,13 +204,13 @@ focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zin
 - 출처 표기는 `TechCrunch` / `The Verge`, 날짜는 `MM/DD`.
 - 카드 전체를 링크로 만들지 않는다. 안에 저장 버튼이 있어 클릭 대상이 겹친다.
 
-**Notion 저장 버튼** — 작은 보조 버튼(5.1) 스타일.
+**뉴스 저장 버튼** — 작은 보조 버튼(5.1) 스타일.
 
 | 상태 | 문구 | 스타일 |
 |---|---|---|
-| 저장 전 | "Notion 저장" | 작은 보조 버튼 |
+| 저장 전 | "뉴스 저장" | 작은 보조 버튼 |
 | 저장 중 | "저장 중…" | 비활성 |
-| 저장됨 | "저장됨 ✓" | 비활성, `text-emerald-700 dark:text-emerald-400`, 테두리 없음 |
+| 저장됨 | "저장됨" | 비활성, `text-emerald-700 dark:text-emerald-400`, 테두리 없음 |
 | 실패 | "저장 실패 — 다시 시도" | 작은 보조 버튼 + `text-red-600 dark:text-red-400` |
 
 ### 4.6 빈 상태
@@ -233,7 +233,7 @@ focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zin
 |---|---|---|
 | 주요 | 뉴스 가져오기 | `inline-flex h-9 items-center justify-center rounded-lg bg-zinc-900 px-4 text-sm font-medium text-white transition-colors hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300` |
 | 작은 주요 | 카테고리 추가의 '추가' | 주요와 같되 `h-8 px-3 rounded-full` |
-| 작은 보조 | Notion 저장, 수정 | `inline-flex h-8 items-center rounded-lg border border-zinc-200 px-3 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800` |
+| 작은 보조 | 뉴스 저장, 수정 | `inline-flex h-8 items-center rounded-lg border border-zinc-200 px-3 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800` |
 | 텍스트 | 취소 | `h-8 px-2 text-sm text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100` |
 | 위험 | 삭제 | 작은 보조 + `text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950` |
 

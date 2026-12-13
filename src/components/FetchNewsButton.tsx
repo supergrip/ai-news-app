@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { fetchNewsAction } from "@/app/actions";
-import { SOURCE_LABELS } from "@/components/NewsCard";
+import { SOURCE_LABELS } from "@/lib/types";
 
 const BUTTON =
   "inline-flex h-9 items-center justify-center rounded-lg bg-zinc-900 px-4 text-sm font-medium text-white transition-colors hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300 dark:focus-visible:outline-zinc-100";

@@ -16,3 +16,9 @@ export interface CategoryRef {
   description: string | null;
   isDefault: boolean;
 }
+
+/** 카드·노션 '출처'에 보여 줄 이름 */
+export const SOURCE_LABELS: Record<FeedSource, string> = {
+  techcrunch: "TechCrunch",
+  theverge: "The Verge",
+};
