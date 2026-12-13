@@ -1,6 +1,6 @@
 import type { NewArticle } from "./db/schema";
-import { fetchAllFeeds } from "./feeds";
-import type { FeedItem, FeedSource } from "./types";
+import { fetchAllFeeds, type FailedFeed } from "./feeds";
+import type { FeedItem } from "./types";
 
 export const RETENTION_DAYS = 90;
 export const FETCH_WINDOW_HOURS = 24;
@@ -25,7 +25,7 @@ export interface FetchNewsResult {
   added: number;
   /** 이미 저장돼 있어 건너뛴 기사 수 */
   skipped: number;
-  failedSources: FeedSource[];
+  failedFeeds: FailedFeed[];
   deleted: number;
 }
 
@@ -38,7 +38,7 @@ export async function fetchNews(
 
   const deleted = await repo.deleteExpired(new Date(now.getTime() - RETENTION_DAYS * 24 * HOUR_MS));
 
-  const { items, failedSources } = await fetchFeeds();
+  const { items, failedFeeds } = await fetchFeeds();
 
   const since = now.getTime() - FETCH_WINDOW_HOURS * HOUR_MS;
   const recent = new Map<string, FeedItem>();
@@ -67,5 +67,5 @@ export async function fetchNews(
     );
   }
 
-  return { added, skipped: existing.size, failedSources, deleted };
+  return { added, skipped: existing.size, failedFeeds, deleted };
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { NewArticle } from "@/lib/db/schema";
+import type { FailedFeed } from "@/lib/feeds";
 import { fetchNews, type NewsRepo } from "@/lib/news-service";
 import type { FeedItem, FeedSource } from "@/lib/types";
 
@@ -35,7 +36,7 @@ function fakeRepo(existing: string[] = []) {
   return { repo, inserted };
 }
 
-const feeds = (items: FeedItem[], failedSources: FeedSource[] = []) => async () => ({ items, failedSources });
+const feeds = (items: FeedItem[], failedFeeds: FailedFeed[] = []) => async () => ({ items, failedFeeds });
 
 describe("fetchNews", () => {
   it("stores only articles published in the last 24 hours", async () => {
@@ -81,7 +82,8 @@ describe("fetchNews", () => {
 
   it("continues when one feed fails", async () => {
     const { repo } = fakeRepo();
-    const result = await fetchNews({ repo, fetchFeeds: feeds([item("a")], ["theverge"]) }, NOW);
-    expect(result).toMatchObject({ added: 1, failedSources: ["theverge"] });
+    const failed: FailedFeed = { source: "theverge", reason: "10초 안에 응답이 없습니다" };
+    const result = await fetchNews({ repo, fetchFeeds: feeds([item("a")], [failed]) }, NOW);
+    expect(result).toMatchObject({ added: 1, failedFeeds: [failed] });
   });
 });

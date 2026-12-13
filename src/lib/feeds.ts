@@ -42,32 +42,66 @@ export async function parseFeed(xml: string, source: FeedSource, now = new Date(
   return items;
 }
 
+export interface FailedFeed {
+  source: FeedSource;
+  /** 화면에 보여줄 한국어 이유 */
+  reason: string;
+}
+
+export class FeedHttpError extends Error {
+  constructor(readonly status: number) {
+    super(`HTTP ${status}`);
+  }
+}
+
+class FeedParseError extends Error {}
+
+/** 피드 수집 오류를 화면에 보여줄 이유로 바꾼다. */
+export function describeFeedError(error: unknown): string {
+  // AbortSignal.timeout은 name이 TimeoutError인 DOMException을 던진다.
+  if (error instanceof Error && error.name === "TimeoutError") {
+    return `${FEED_TIMEOUT_MS / 1000}초 안에 응답이 없습니다`;
+  }
+  if (error instanceof FeedHttpError) return `서버가 HTTP ${error.status} 오류로 응답했습니다`;
+  if (error instanceof FeedParseError) return "RSS 형식을 읽지 못했습니다";
+  // fetch는 DNS·연결 실패를 TypeError로 던진다.
+  if (error instanceof TypeError) return "네트워크에 연결하지 못했습니다";
+  return "알 수 없는 오류가 발생했습니다";
+}
+
 async function defaultFetcher(url: string): Promise<string> {
   const res = await fetch(url, {
     headers: { "User-Agent": "ai-news-collector/0.1 (+local)" },
     signal: AbortSignal.timeout(FEED_TIMEOUT_MS),
   });
-  if (!res.ok) throw new Error(`${url} 응답 ${res.status}`);
+  if (!res.ok) throw new FeedHttpError(res.status);
   return res.text();
 }
 
-/** 모든 피드를 병렬로 가져온다. 실패한 피드는 건너뛰고 failedSources로 보고한다. */
+/** 모든 피드를 병렬로 가져온다. 실패한 피드는 건너뛰고 failedFeeds로 이유와 함께 보고한다. */
 export async function fetchAllFeeds(
   fetcher: (url: string) => Promise<string> = defaultFetcher,
-): Promise<{ items: FeedItem[]; failedSources: FeedSource[] }> {
+): Promise<{ items: FeedItem[]; failedFeeds: FailedFeed[] }> {
   const results = await Promise.allSettled(
-    FEEDS.map(async ({ source, url }) => parseFeed(await fetcher(url), source)),
+    FEEDS.map(async ({ source, url }) => {
+      const xml = await fetcher(url);
+      try {
+        return await parseFeed(xml, source);
+      } catch (error) {
+        throw new FeedParseError("RSS 파싱 실패", { cause: error });
+      }
+    }),
   );
 
   const items: FeedItem[] = [];
-  const failedSources: FeedSource[] = [];
+  const failedFeeds: FailedFeed[] = [];
   results.forEach((result, i) => {
     if (result.status === "fulfilled") {
       items.push(...result.value);
     } else {
       console.error(`[feeds] ${FEEDS[i].source} 수집 실패:`, result.reason);
-      failedSources.push(FEEDS[i].source);
+      failedFeeds.push({ source: FEEDS[i].source, reason: describeFeedError(result.reason) });
     }
   });
-  return { items, failedSources };
+  return { items, failedFeeds };
 }

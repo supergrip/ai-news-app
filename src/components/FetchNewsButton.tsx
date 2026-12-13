@@ -19,11 +19,17 @@ export function FetchNewsButton() {
     startTransition(async () => {
       try {
         const result = await fetchNewsAction();
+        if (!result.ok) {
+          setStatus({ ok: false, lines: [`뉴스를 가져오지 못했습니다: ${result.reason}`] });
+          return;
+        }
         setStatus({
-          ok: result.failedSources.length === 0,
+          ok: result.failedFeeds.length === 0,
           lines: [
             `새 기사 ${result.added}건 추가`,
-            ...result.failedSources.map((source) => `${SOURCE_LABELS[source]} 피드를 불러오지 못했습니다`),
+            ...result.failedFeeds.map(
+              ({ source, reason }) => `${SOURCE_LABELS[source]} 피드를 불러오지 못했습니다: ${reason}`,
+            ),
           ],
         });
       } catch (error) {

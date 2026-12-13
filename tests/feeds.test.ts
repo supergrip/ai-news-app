@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { FEEDS, fetchAllFeeds, parseFeed } from "@/lib/feeds";
+import { FEEDS, FeedHttpError, fetchAllFeeds, parseFeed } from "@/lib/feeds";
 
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8");
 const techcrunchXml = fixture("techcrunch.xml");
@@ -61,7 +61,7 @@ describe("fetchAllFeeds", () => {
       const feed = FEEDS.find((f) => f.url === url)!;
       return xmlBySource[feed.source];
     });
-    expect(result.failedSources).toEqual([]);
+    expect(result.failedFeeds).toEqual([]);
     expect(result.items).toHaveLength(4);
   });
 
@@ -71,8 +71,33 @@ describe("fetchAllFeeds", () => {
       if (url === theverge.url) throw new Error("timeout");
       return techcrunchXml;
     });
-    expect(result.failedSources).toEqual(["theverge"]);
+    expect(result.failedFeeds.map((f) => f.source)).toEqual(["theverge"]);
     expect(result.items.length).toBeGreaterThan(0);
     expect(result.items.every((i) => i.source === "techcrunch")).toBe(true);
+  });
+
+  it("reports why each feed failed", async () => {
+    const [techcrunch, theverge] = FEEDS;
+    const result = await fetchAllFeeds(async (url) => {
+      if (url === techcrunch.url) throw new FeedHttpError(503);
+      if (url === theverge.url) throw new DOMException("signal timed out", "TimeoutError");
+      return "";
+    });
+    expect(result.failedFeeds).toEqual([
+      { source: "techcrunch", reason: "서버가 HTTP 503 오류로 응답했습니다" },
+      { source: "theverge", reason: "10초 안에 응답이 없습니다" },
+    ]);
+  });
+
+  it("reports network and parse failures", async () => {
+    const [techcrunch] = FEEDS;
+    const result = await fetchAllFeeds(async (url) => {
+      if (url === techcrunch.url) throw new TypeError("fetch failed");
+      return "<html>not a feed";
+    });
+    expect(result.failedFeeds).toEqual([
+      { source: "techcrunch", reason: "네트워크에 연결하지 못했습니다" },
+      { source: "theverge", reason: "RSS 형식을 읽지 못했습니다" },
+    ]);
   });
 });

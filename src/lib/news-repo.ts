@@ -1,6 +1,7 @@
 import { and, eq, inArray, isNull, lt } from "drizzle-orm";
 import { db } from "./db";
 import { articles, categories } from "./db/schema";
+import { UserFacingError } from "./errors";
 import type { NewsRepo } from "./news-service";
 
 // news-service.ts가 db를 import하지 않도록 Drizzle 구현은 여기 둔다(테스트는 가짜 repo를 주입).
@@ -24,7 +25,7 @@ export const newsRepo: NewsRepo = {
       .from(categories)
       .where(eq(categories.isDefault, true))
       .limit(1);
-    if (!row) throw new Error("기본 카테고리가 없습니다. npm run db:seed를 실행하세요.");
+    if (!row) throw new UserFacingError("기본 카테고리가 없습니다. npm run db:seed를 실행하세요.");
     return row.id;
   },
 
