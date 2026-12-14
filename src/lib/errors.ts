@@ -21,3 +21,8 @@ export function describeFetchNewsError(error: unknown): string {
 export function describeNotionSaveError(error: unknown): string {
   return describeError(error, "노션 저장에 실패했습니다. 터미널의 서버 로그를 확인하세요.");
 }
+
+/** 기사 삭제를 실패하게 한 오류를 화면에 보여줄 이유로 바꾼다. */
+export function describeDeleteArticleError(error: unknown): string {
+  return describeError(error, "기사 삭제에 실패했습니다. 터미널의 서버 로그를 확인하세요.");
+}

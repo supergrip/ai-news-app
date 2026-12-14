@@ -1,6 +1,6 @@
 import { DrizzleQueryError } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { describeFetchNewsError, UserFacingError } from "@/lib/errors";
+import { describeDeleteArticleError, describeFetchNewsError, UserFacingError } from "@/lib/errors";
 
 describe("describeFetchNewsError", () => {
   it("shows a user-facing message as is", () => {
@@ -14,5 +14,13 @@ describe("describeFetchNewsError", () => {
 
   it("does not leak unknown error messages", () => {
     expect(describeFetchNewsError(new Error("secret internals"))).not.toContain("secret");
+  });
+});
+
+describe("describeDeleteArticleError", () => {
+  it("falls back to a delete-specific message", () => {
+    expect(describeDeleteArticleError(new Error("secret internals"))).toBe(
+      "기사 삭제에 실패했습니다. 터미널의 서버 로그를 확인하세요.",
+    );
   });
 });

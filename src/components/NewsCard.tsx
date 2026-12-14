@@ -1,3 +1,4 @@
+import { DeleteArticleButton } from "@/components/DeleteArticleButton";
 import { NotionSaveButton } from "@/components/NotionSaveButton";
 import { SOURCE_LABELS, type FeedSource } from "@/lib/types";
 
@@ -34,12 +35,15 @@ export function NewsCard({ article }: NewsCardProps) {
         <span className="rounded-full bg-zinc-100 px-2 py-0.5 font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
           {article.category.name}
         </span>
-        <span className="text-zinc-500 tabular-nums dark:text-zinc-400">
-          {SOURCE_LABELS[article.source]} ·{" "}
-          <time dateTime={article.publishedAt.toISOString()}>
-            {formatMonthDay(article.publishedAt)}
-          </time>
-        </span>
+        <div className="flex items-center gap-1">
+          <span className="text-zinc-500 tabular-nums dark:text-zinc-400">
+            {SOURCE_LABELS[article.source]} ·{" "}
+            <time dateTime={article.publishedAt.toISOString()}>
+              {formatMonthDay(article.publishedAt)}
+            </time>
+          </span>
+          <DeleteArticleButton articleId={article.id} />
+        </div>
       </header>
       <h2 className="text-base font-semibold leading-snug break-keep break-words sm:text-lg">
         {article.titleKo}

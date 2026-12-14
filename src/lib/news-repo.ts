@@ -38,3 +38,9 @@ export const newsRepo: NewsRepo = {
     return inserted.length;
   },
 };
+
+/** 기사 한 건을 지운다. 이미 없으면 false. 노션 페이지는 건드리지 않는다. */
+export async function deleteArticle(id: string): Promise<boolean> {
+  const rows = await db.delete(articles).where(eq(articles.id, id)).returning({ id: articles.id });
+  return rows.length > 0;
+}

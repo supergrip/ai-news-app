@@ -2,8 +2,8 @@
 
 import { auth } from "@clerk/nextjs/server";
 import { refresh } from "next/cache";
-import { describeFetchNewsError, describeNotionSaveError } from "@/lib/errors";
-import { newsRepo } from "@/lib/news-repo";
+import { describeDeleteArticleError, describeFetchNewsError, describeNotionSaveError } from "@/lib/errors";
+import { deleteArticle, newsRepo } from "@/lib/news-repo";
 import { fetchNews, type FetchNewsResult } from "@/lib/news-service";
 import { callCreatePage, notionParent } from "@/lib/notion/mcp-client";
 import { notionSaveRepo } from "@/lib/notion/repo";
@@ -37,5 +37,21 @@ export async function saveToNotionAction(articleId: string): Promise<SaveToNotio
   } catch (error) {
     console.error("[notion] 노션 저장 실패:", error);
     return { ok: false, reason: describeNotionSaveError(error) };
+  }
+}
+
+export type DeleteArticleActionResult = { ok: true } | { ok: false; reason: string };
+
+export async function deleteArticleAction(articleId: string): Promise<DeleteArticleActionResult> {
+  await auth.protect();
+  try {
+    // 이미 지워진 기사(연타·오래된 화면)여도 화면에서 사라지면 되므로 성공으로 본다.
+    await deleteArticle(articleId);
+    // 카드 목록과 칩 개수를 다시 그린다.
+    refresh();
+    return { ok: true };
+  } catch (error) {
+    console.error("[news] 기사 삭제 실패:", error);
+    return { ok: false, reason: describeDeleteArticleError(error) };
   }
 }
