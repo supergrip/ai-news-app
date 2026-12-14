@@ -1,10 +1,12 @@
 import { Suspense, type ReactNode } from "react";
-import { count, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
 import { CategoryFilter } from "@/components/CategoryFilter";
 import { FetchNewsButton } from "@/components/FetchNewsButton";
 import { NewsCard } from "@/components/NewsCard";
+import { SearchForm } from "@/components/SearchForm";
 import { db } from "@/lib/db";
 import { articles, categories } from "@/lib/db/schema";
+import { likePatterns, parseQuery } from "@/lib/search";
 
 const BASE_PATH = "/dashboard";
 
@@ -26,10 +28,13 @@ export default function DashboardPage({ searchParams }: PageProps<"/dashboard">)
 }
 
 async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "searchParams">) {
-  const { category } = await searchParams;
+  const { category, q } = await searchParams;
   const selectedId = typeof category === "string" && category ? category : null;
+  const query = parseQuery(q);
+  const searchCondition = query ? matchesQuery(query) : undefined;
 
   const [categoryRows, articleRows] = await Promise.all([
+    // 검색 중이면 칩 개수도 검색 결과 기준으로 센다.
     db
       .select({
         id: categories.id,
@@ -38,10 +43,10 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
         count: count(articles.id),
       })
       .from(categories)
-      .leftJoin(articles, eq(articles.categoryId, categories.id))
+      .leftJoin(articles, and(eq(articles.categoryId, categories.id), searchCondition))
       .groupBy(categories.id),
     db.query.articles.findMany({
-      where: selectedId ? eq(articles.categoryId, selectedId) : undefined,
+      where: and(selectedId ? eq(articles.categoryId, selectedId) : undefined, searchCondition),
       orderBy: [desc(articles.publishedAt)],
       with: { category: { columns: { name: true } } },
     }),
@@ -55,17 +60,23 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
 
   return (
     <>
-      <CategoryFilter
-        basePath={BASE_PATH}
-        categories={sortedCategories}
-        totalCount={totalCount}
-        selectedId={selectedId}
-      />
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+        <CategoryFilter
+          basePath={BASE_PATH}
+          categories={sortedCategories}
+          totalCount={totalCount}
+          selectedId={selectedId}
+          query={query}
+        />
+        <SearchForm basePath={BASE_PATH} query={query} categoryId={selectedId} />
+      </div>
       {articleRows.length === 0 ? (
         <EmptyState>
-          {totalCount === 0
-            ? "아직 뉴스가 없습니다. '뉴스 가져오기'를 눌러보세요."
-            : "이 카테고리에 기사가 없습니다."}
+          {query
+            ? `'${query}'에 맞는 기사가 없습니다.`
+            : totalCount === 0
+              ? "아직 뉴스가 없습니다. '뉴스 가져오기'를 눌러보세요."
+              : "이 카테고리에 기사가 없습니다."}
         </EmptyState>
       ) : (
         <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -80,6 +91,19 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
   );
 }
 
+/** 검색어의 모든 단어가 한국어 제목·원문 제목·요약 중 어딘가에 들어 있는 기사(대소문자 무시). */
+function matchesQuery(query: string): SQL | undefined {
+  return and(
+    ...likePatterns(query).map((pattern) =>
+      or(
+        ilike(articles.titleKo, pattern),
+        ilike(articles.originalTitle, pattern),
+        sql`array_to_string(${articles.summaryKo}, ' ') ilike ${pattern}`,
+      ),
+    ),
+  );
+}
+
 function EmptyState({ children }: { children: ReactNode }) {
   return (
     <div className="rounded-xl border border-dashed border-zinc-300 px-6 py-16 text-center text-sm text-zinc-500 dark:border-zinc-700 dark:text-zinc-400">
@@ -91,10 +115,13 @@ function EmptyState({ children }: { children: ReactNode }) {
 function DashboardSkeleton() {
   return (
     <div aria-hidden className="flex animate-pulse flex-col gap-6">
-      <div className="flex flex-wrap gap-2">
-        {Array.from({ length: 5 }, (_, i) => (
-          <div key={i} className="h-8 w-20 rounded-full bg-zinc-200 dark:bg-zinc-800" />
-        ))}
+      <div className="flex flex-col gap-3 lg:flex-row lg:justify-between">
+        <div className="flex flex-wrap gap-2">
+          {Array.from({ length: 5 }, (_, i) => (
+            <div key={i} className="h-8 w-20 rounded-full bg-zinc-200 dark:bg-zinc-800" />
+          ))}
+        </div>
+        <div className="h-8 w-full rounded-lg bg-zinc-200 lg:w-80 dark:bg-zinc-800" />
       </div>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         {Array.from({ length: 6 }, (_, i) => (
