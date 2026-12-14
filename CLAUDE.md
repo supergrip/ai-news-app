@@ -20,6 +20,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `npm test` → `vitest run` (스크립트는 계획 Task 1에서 추가). 파일 하나: `npx vitest run tests/feeds.test.ts`, 테스트 하나: `npx vitest run -t "continues when one feed fails"`
 - DB(Neon, Drizzle): `npm run db:push`(스키마 즉시 반영) 또는 `npm run db:generate` → `npm run db:migrate`, `npm run db:studio`. 시드는 Task 1에서 추가
 - 노션 MCP 도구 확인: `npx tsx scripts/list-notion-tools.ts`
+- 기능 개발 흐름: `/news-workflow [브랜치 이름]`(`.claude/commands/news-workflow.md`). main 확인 → 브랜치 생성(이름이 없으면 기능을 묻고 소문자-하이픈 이름 제안) → 개발 → '완료'/'done' 입력 시 변경 목록과 커밋 메시지(`feat:`/`fix:`/`docs:` + 한국어) 제안 → 확인 후 커밋·main 병합 → 요약
 
 인수 조건: `npm test`, `npm run build`, `npm run lint`가 모두 통과해야 한다.
 
