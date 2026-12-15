@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, lt } from "drizzle-orm";
+import { and, count, eq, inArray, isNull, lt } from "drizzle-orm";
 import { db } from "./db";
 import { articles, categories } from "./db/schema";
 import { UserFacingError } from "./errors";
@@ -38,6 +38,12 @@ export const newsRepo: NewsRepo = {
     return inserted.length;
   },
 };
+
+/** DB에 있는 기사 수(검색·카테고리 필터와 무관한 전체). */
+export async function countArticles(): Promise<number> {
+  const [row] = await db.select({ value: count() }).from(articles);
+  return row?.value ?? 0;
+}
 
 /** 기사 한 건을 지운다. 이미 없으면 false. 노션 페이지는 건드리지 않는다. */
 export async function deleteArticle(id: string): Promise<boolean> {

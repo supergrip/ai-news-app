@@ -32,6 +32,11 @@ export function stripHtml(html: string): string {
   return decodeEntities(withoutTags).replace(/\s+/g, " ").trim();
 }
 
+/** 대시보드 배지 문구: "총 1,234개의 뉴스". */
+export function formatNewsCount(count: number): string {
+  return `총 ${count.toLocaleString("ko-KR")}개의 뉴스`;
+}
+
 /** `max`자를 넘으면 잘라서 말줄임표를 붙인다(말줄임표 포함 `max`자). */
 export function truncate(text: string, max: number): string {
   if (text.length <= max) return text;

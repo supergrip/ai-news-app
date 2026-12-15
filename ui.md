@@ -69,7 +69,7 @@ focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zin
 ┌───────────────────────────────────────────────────────────────┐
 │ AI 뉴스 수집기     뉴스   카테고리 관리                  (👤) │  ← 헤더
 ├───────────────────────────────────────────────────────────────┤
-│  AI 뉴스                                     [뉴스 가져오기]  │  ← 페이지 머리
+│  AI 뉴스 (총 24개의 뉴스)                    [뉴스 가져오기]  │  ← 페이지 머리
 │  새 기사 5건 추가                                             │  ← 상태 메시지
 │                                                               │
 │  (전체 24) (LLM·모델 8) (연구 3) … (기타 2) (+ 카테고리 추가) │  ← 카테고리 바
@@ -93,10 +93,19 @@ focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zin
 
 ```tsx
 <div className="flex flex-wrap items-center justify-between gap-3">
-  <h1 className="text-xl font-semibold tracking-tight">AI 뉴스</h1>
+  <div className="flex items-center gap-3">
+    <h1 className="text-xl font-semibold tracking-tight">AI 뉴스</h1>
+    <NewsCountBadge />
+  </div>
   <FetchNewsButton />
 </div>
 ```
+
+**뉴스 개수 배지** — 제목 옆에 DB에 수집된 기사 총 개수를 "총 N개의 뉴스"로 보여 준다. 검색·카테고리 선택과 무관한 전체 개수다(필터별 개수는 칩이 맡는다). 카드의 카테고리 배지와 같은 계열이되 높이를 고정한다.
+
+`inline-flex h-6 items-center rounded-full bg-zinc-100 px-2.5 text-xs font-medium tabular-nums text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300`
+
+DB를 읽는 동안에는 같은 크기의 `animate-pulse` 자리 표시(`bg-zinc-200 dark:bg-zinc-800`)를 둔다.
 
 `FetchNewsButton`은 **주요 버튼**(5.1) 스타일이다. 결과 메시지는 버튼 아래가 아니라 페이지 머리 바로 아래 한 줄에 둔다(`role="status"`, `text-sm`).
 

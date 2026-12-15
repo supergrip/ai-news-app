@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { stripHtml, truncate } from "@/lib/text";
+import { formatNewsCount, stripHtml, truncate } from "@/lib/text";
 
 describe("stripHtml", () => {
   it("removes tags, decodes entities and collapses whitespace", () => {
@@ -22,5 +22,16 @@ describe("truncate", () => {
 
   it("cuts long text and appends an ellipsis within the limit", () => {
     expect(truncate("abcdefghij", 5)).toBe("abcd…");
+  });
+});
+
+describe("formatNewsCount", () => {
+  it("formats the total with a thousands separator", () => {
+    expect(formatNewsCount(20)).toBe("총 20개의 뉴스");
+    expect(formatNewsCount(1234)).toBe("총 1,234개의 뉴스");
+  });
+
+  it("shows zero as is", () => {
+    expect(formatNewsCount(0)).toBe("총 0개의 뉴스");
   });
 });

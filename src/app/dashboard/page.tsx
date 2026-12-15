@@ -1,12 +1,15 @@
 import { Suspense, type ReactNode } from "react";
 import { and, count, desc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
+import { connection } from "next/server";
 import { CategoryFilter } from "@/components/CategoryFilter";
 import { FetchNewsButton } from "@/components/FetchNewsButton";
 import { NewsCard } from "@/components/NewsCard";
 import { SearchForm } from "@/components/SearchForm";
 import { db } from "@/lib/db";
 import { articles, categories } from "@/lib/db/schema";
+import { countArticles } from "@/lib/news-repo";
 import { likePatterns, parseQuery } from "@/lib/search";
+import { formatNewsCount } from "@/lib/text";
 
 const BASE_PATH = "/dashboard";
 
@@ -15,7 +18,12 @@ export default function DashboardPage({ searchParams }: PageProps<"/dashboard">)
     <div className="flex-1 bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
       <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-xl font-semibold tracking-tight">AI 뉴스</h1>
+          <div className="flex items-center gap-3">
+            <h1 className="text-xl font-semibold tracking-tight">AI 뉴스</h1>
+            <Suspense fallback={<div aria-hidden className="h-6 w-24 animate-pulse rounded-full bg-zinc-200 dark:bg-zinc-800" />}>
+              <NewsCountBadge />
+            </Suspense>
+          </div>
           <FetchNewsButton />
         </div>
         {/* DB와 searchParams는 요청마다 읽으므로 Suspense 안에 둔다(cacheComponents). */}
@@ -88,6 +96,18 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
         </ul>
       )}
     </>
+  );
+}
+
+/** 수집된 기사 총 개수. 검색·카테고리와 무관하며, 가져오기·삭제 후 refresh()로 다시 그려진다. */
+async function NewsCountBadge() {
+  // 요청마다 DB를 읽어야 하므로 프리렌더링을 여기서 멈춘다(cacheComponents).
+  await connection();
+  const total = await countArticles();
+  return (
+    <span className="inline-flex h-6 items-center rounded-full bg-zinc-100 px-2.5 text-xs font-medium tabular-nums text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
+      {formatNewsCount(total)}
+    </span>
   );
 }
 
